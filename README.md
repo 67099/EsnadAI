@@ -82,6 +82,22 @@ In short: on unseen ideas v5 returned a usable task list in 44 of 45 tries, with
 
 The full report with figures and real, unselected examples is `evaluation/esnad_finetune_evaluation.pdf`, written in Arabic.
 
+## v6 data (training in progress)
+
+`datasets/v6/` holds a rebuilt training set. No v6 model results exist yet: everything above describes v5.
+
+| | v5 data | v6 data |
+|---|---|---|
+| Project ideas used in training | 18 | 101 |
+| Training examples | 4,800 | 4,800 |
+| Median repeats of one task title | 50 | 9 |
+| Load gap inside the training answers (easy 1, medium 2, hard 3) | 0.73 | 0.22 |
+| Planning and deployment titles | 6 | 22 |
+
+v5 balanced the answers by the number of tasks. v6 balances them by weight, as the prompt asks. None of the 15 ideas of the evaluation was added, so both versions can be compared on them. Qwen2.5-7B-Instruct wrote the new task content.
+
+Scripts, in order: `v6_generate_task_banks.py`, `v6_generate_data.py`, `node scripts/v6_build_prompts.js`, `v6_train_qlora.py`.
+
 ## Using the model
 
 The adapter needs the base model. Download it once, and join the two adapter parts into the weights file. The join script checks the SHA-256 of the result:
