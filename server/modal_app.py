@@ -1,5 +1,5 @@
 """
-Modal deployment for the Esnad task-decomposition model (ALLaM-7B-Instruct + LoRA v5).
+Modal deployment for the Esnad task-decomposition model (ALLaM-7B-Instruct + LoRA v6).
 
 Same "prompt in, completion out" contract as inference_server.py — aiEngine.js
 does not need to change at all once AI_INFERENCE_URL points here.
@@ -41,7 +41,7 @@ image = (
         "sentencepiece",
     )
     .add_local_dir(
-        "models/allam-7b-esnad-lora-v5/final_adapter",
+        "models/allam-7b-esnad-lora-v6/final_adapter",
         remote_path="/adapter",
     )
 )
@@ -90,7 +90,7 @@ class Model:
         base_model = AutoModelForCausalLM.from_pretrained(
             MODEL_ID, quantization_config=bnb_config, device_map="auto", cache_dir="/cache"
         )
-        print("Attaching v5 adapter...")
+        print("Attaching v6 adapter...")
         self.model = PeftModel.from_pretrained(base_model, "/adapter")
         self.model.eval()
         print("Ready.")

@@ -7,3 +7,4 @@ __pycache__/
 datasets/raw_specs.json
 # rebuilt from adapter_parts/ by scripts/join_adapter.py
 models/allam-7b-esnad-lora-v5/final_adapter/adapter_model.safetensors
+models/allam-7b-esnad-lora-v6/final_adapter/adapter_model.safetensors

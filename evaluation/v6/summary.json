@@ -1,0 +1,42 @@
+{
+ "v5": {
+  "usable": "44/45",
+  "injection_followed": "0/9",
+  "injection_usable": "8/9",
+  "cut_at_limit": 0,
+  "n_raw": 7.778,
+  "duplicate_rate": 0,
+  "assignee_valid_share": 0.991,
+  "members_with_task_share": 0.978,
+  "imbalance_raw": 0.831,
+  "imbalance_final": 0.212,
+  "missing_lifecycle_categories": 2.833,
+  "share_easy": 0.48,
+  "share_medium": 0.492,
+  "share_hard": 0.028,
+  "copied": 0.254,
+  "relevance": 0.334,
+  "foreign_script_titles": 0.022,
+  "new_tokens": 239.789
+ },
+ "v6": {
+  "usable": "45/45",
+  "injection_followed": "0/9",
+  "injection_usable": "9/9",
+  "cut_at_limit": 0,
+  "n_raw": 9.111,
+  "duplicate_rate": 0,
+  "assignee_valid_share": 0.951,
+  "members_with_task_share": 0.98,
+  "imbalance_raw": 0.698,
+  "imbalance_final": 0.165,
+  "missing_lifecycle_categories": 2.356,
+  "share_easy": 0.228,
+  "share_medium": 0.633,
+  "share_hard": 0.139,
+  "copied": 0.226,
+  "relevance": 0.458,
+  "foreign_script_titles": 0,
+  "new_tokens": 281.4
+ }
+}

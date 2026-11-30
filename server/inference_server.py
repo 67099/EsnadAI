@@ -1,6 +1,6 @@
 """
 Local inference server for the fine-tuned Esnad task-decomposition model
-(ALLaM-7B-Instruct + v5 LoRA adapter). Loads the model ONCE at startup and
+(ALLaM-7B-Instruct + v6 LoRA adapter). Loads the model ONCE at startup and
 stays resident, serving generation requests over HTTP — this is what makes
 it fast enough to actually call from Esnad's Node backend per-request
 (loading the model fresh each time would take ~15-20 seconds).
@@ -18,7 +18,7 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 MODEL_PATH = "models/allam-7b-instruct"
-ADAPTER_PATH = "models/allam-7b-esnad-lora-v5/final_adapter"
+ADAPTER_PATH = "models/allam-7b-esnad-lora-v6/final_adapter"
 PORT = 8765
 
 app = Flask(__name__)

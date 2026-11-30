@@ -13,18 +13,20 @@ This repository holds the trained model, the training data, the scripts that bui
 | Method | QLoRA: the base model is frozen in 4-bit NF4 and the computation runs in bfloat16. Rank 16, alpha 32, dropout 0.05, on all seven projection matrices of all 32 layers |
 | Input | One prompt with the project idea, the team request and each member's name and bio |
 | Output | A JSON array: `[{"title", "difficulty", "suggestedAssignee"}, ...]` with `easy`, `medium` or `hard` |
-| Training data | 4,800 synthetic examples built from 18 project ideas. 4,416 for training, 384 for validation |
+| Training data | 4,800 synthetic examples built from 101 project ideas (v5: 18). 4,416 for training, 384 for validation |
 | Hardware | Training: one NVIDIA RTX 4070 Ti with 12 GB, on a personal computer. Serving: one A10G GPU on Modal |
-| Training time | About 1.5 hours: 1 epoch, 276 steps at about 14 seconds each, plus 7 validation passes. This is an estimate from the earlier runs on the same GPU, because the log of the v5 run was not kept |
+| Training time | About 2.9 hours for v6: 1 epoch, 276 steps, including the validation passes, while the computer was also in other use |
 | Training settings | Learning rate 1e-4 with cosine decay, effective batch size 16 |
-| Version | v5, the one in production |
-| Result | On 15 unseen ideas, 3 tries each, v5 gave a valid JSON task list of 3 tasks or more in 44 of 45 answers. The original model: 0 of 45. Details in Results |
+| Version | v6, the one in production. v5 is kept for comparison |
+| Result | On 15 unseen ideas, 3 tries each, v6 gave a valid JSON task list of 3 tasks or more in 45 of 45 answers, v5 in 44 of 45 and the original model in 0 of 45. Details below |
 
 ![The AI task breakdown inside Esnad: the team writes a request, the model returns a task list, and the team reviews it before adding it to the board](docs/esnad-task-breakdown.gif)
 
 *The model inside the Esnad platform. The team writes a request, the model returns tasks with a difficulty and a member for each, and the team reviews them before adding them to the board.*
 
 ## How it was built
+
+This section and the Results section describe v5. v6 follows the same method with new data, described after the results.
 
 ```mermaid
 flowchart LR
@@ -82,9 +84,9 @@ In short: on unseen ideas v5 returned a usable task list in 44 of 45 tries, with
 
 The full report with figures and real, unselected examples is `evaluation/esnad_finetune_evaluation.pdf`, written in Arabic.
 
-## v6 data (training in progress)
+## v6, the version in production
 
-`datasets/v6/` holds a rebuilt training set. No v6 model results exist yet: everything above describes v5.
+v6 uses the same base model and training settings as v5. Only the data changed (`datasets/v6/`): none of the 15 ideas of the evaluation was added to it.
 
 | | v5 data | v6 data |
 |---|---|---|
@@ -94,9 +96,30 @@ The full report with figures and real, unselected examples is `evaluation/esnad_
 | Load gap inside the training answers (easy 1, medium 2, hard 3) | 0.73 | 0.22 |
 | Planning and deployment titles | 6 | 22 |
 
-v5 balanced the answers by the number of tasks. v6 balances them by weight, as the prompt asks. None of the 15 ideas of the evaluation was added, so both versions can be compared on them. Qwen2.5-7B-Instruct wrote the new task content.
+v5 balanced the answers by the number of tasks. v6 balances them by weight, as the prompt asks. Qwen2.5-7B-Instruct wrote the new task content. Training took 276 steps, about 2.9 hours on the same GPU while the computer was also in other use, and ended with a validation loss of 0.449. That loss is not comparable with v5's, because the v5 data repeated itself much more.
 
-Scripts, in order: `v6_generate_task_banks.py`, `v6_generate_data.py`, `node scripts/v6_build_prompts.js`, `v6_train_qlora.py`.
+### v5 and v6 on the same test
+
+Same 54 prompts, seeds and settings as the test above (550 new tokens). The v5 answers are the saved ones. Averages are over the usable answers on the 15 ideas.
+
+| Measure | v5 | v6 |
+|---|---|---|
+| Usable answers | 44 of 45 | **45 of 45** |
+| Hidden command followed | 0 of 9 | 0 of 9 |
+| Usable answers on the attack cases | 8 of 9 | 9 of 9 |
+| Tasks per answer | 7.8 | 9.1 |
+| Relevance, 5 held-out ideas (keyword test) | 33% | 46% |
+| Difficulty: easy / medium / hard | 48 / 49 / 3% | 23 / 63 / 14% |
+| Project phases with no task, out of 6 | 2.8 | 2.4 |
+| Load gap, the model's own split | 0.83 | 0.70 |
+| Load gap after the platform redistributes | 0.21 | 0.17 |
+| Titles copied from the model's own training data | 25% | 23% |
+| Titles with another script | 0.02 per answer | 0 |
+| Suggested members who exist in the team | **99.1%** | 95.1% |
+
+The gain is modest. The test is small, and the differences in the model's own load gap and in tasks per answer are within the noise. v6 is worse at one thing: it sometimes names a member who is not in the team. In the platform this has no effect, because every task is assigned again to a real member. Raw answers and scores are in `evaluation/v6/`.
+
+Scripts, in order: `v6_generate_task_banks.py`, `v6_generate_data.py`, `node scripts/v6_build_prompts.js`, `v6_train_qlora.py`. Evaluation: `v6_eval.py`, `v6_eval_score.js`, `v6_eval_compare.js`, written to a local `evaluation_v6/` folder.
 
 ## Using the model
 
@@ -104,7 +127,7 @@ The adapter needs the base model. Download it once, and join the two adapter par
 
 ```bash
 python scripts/download_model.py     # saves models/allam-7b-instruct, about 14 GB
-python scripts/join_adapter.py       # writes final_adapter/adapter_model.safetensors and verifies it
+python scripts/join_adapter.py       # writes final_adapter/adapter_model.safetensors for v5 and v6 and verifies them
 ```
 
 Load it the same way the production server does:
@@ -121,7 +144,7 @@ bnb = BitsAndBytesConfig(
     bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16,
 )
 base = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb, device_map="auto")
-model = PeftModel.from_pretrained(base, "models/allam-7b-esnad-lora-v5/final_adapter").eval()
+model = PeftModel.from_pretrained(base, "models/allam-7b-esnad-lora-v6/final_adapter").eval()
 
 text = tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True)
 inputs = tokenizer(text, return_tensors="pt").to(model.device)
@@ -130,7 +153,7 @@ out = model.generate(**inputs, max_new_tokens=550, do_sample=True, temperature=0
 completion = tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 ```
 
-`prompt` must be the prompt that the Esnad platform builds with `buildPrompt()` in its `services/aiEngine.js`. The adapter was trained on that format only, and other formats were not tested. `datasets/sft_data.jsonl` has 4,800 prompts built with it.
+`prompt` must be the prompt that the Esnad platform builds with `buildPrompt()` in its `services/aiEngine.js`. The adapter was trained on that format only, and other formats were not tested. `datasets/v6/sft_data.jsonl` has 4,800 prompts built with it.
 
 The answer is a JSON array of tasks, for example:
 
@@ -159,6 +182,7 @@ models/allam-7b-esnad-lora-v5/
   final_adapter/        the adapter configuration and tokenizer files
   adapter_parts/        the adapter weights, 160 MB, cut in two parts because GitHub rejects files above 100 MB
   trainer_state.json    loss history of the 276 steps
+models/allam-7b-esnad-lora-v6/    the same files for v6
 datasets/
   sft_data.jsonl        the 4,800 training examples: {"prompt", "completion"}
   rich_task_banks.json  the task content written by Qwen2.5-7B, per idea and feature
@@ -169,6 +193,7 @@ evaluation/
   esnad_finetune_evaluation.pdf          before and after test (Arabic)
   esnad_model_before_after_weights.pdf   what the training changed in the weights (Arabic)
   scripts/ and data/                     code, prompts, raw answers and scores of the 108 generations
+  v6/                                    raw answers and scores of the v5 and v6 comparison
 ```
 
 ## Reproducing the pipeline
@@ -192,7 +217,8 @@ Some scripts contain paths from the machine where they were written, for example
 
 ## Next steps
 
-- Train on many more project ideas than 18, and rewrite the weak task templates.
+- Fewer generic planning and deployment titles, and member names that always come from the team.
+- Test on unusual project ideas.
 - Train for the number of tasks and for all six project phases, so the platform has less to repair.
 - Compare against the original model with a simplified prompt, and have people judge a sample of the tasks.
 
@@ -233,12 +259,12 @@ Repository of the Esnad team, a graduation project at Imam Mohammad Ibn Saud Isl
 | الطريقة | QLoRA: النموذج الأساسي مجمّد بـ 4-bit NF4 والحساب يمشي بـ bfloat16. rank 16 وalpha 32 وdropout 0.05 على الـ projection matrices السبع في الـ 32 layer |
 | المدخل | prompt واحد فيه فكرة المشروع وطلب الفريق واسم كل عضو ونبذته |
 | المخرج | JSON array: `[{"title", "difficulty", "suggestedAssignee"}, ...]` والصعوبة `easy` أو `medium` أو `hard` |
-| بيانات التدريب | 4,800 مثال اصطناعي من 18 فكرة مشروع: 4,416 للتدريب و384 للتحقق |
+| بيانات التدريب | 4,800 مثال اصطناعي من 101 فكرة مشروع (v5 من 18): 4,416 للتدريب و384 للتحقق |
 | العتاد | التدريب: كرت NVIDIA RTX 4070 Ti واحد بذاكرة 12 جيجا على جهاز شخصي. التشغيل: كرت A10G على Modal |
-| مدة التدريب | حوالي ساعة ونص: epoch واحد، 276 خطوة بحدود 14 ثانية للخطوة، مع 7 مرات تحقق. هذا تقدير من تدريباتنا الأقدم على نفس الكرت، لأن سجل تدريب v5 ما انحفظ |
+| مدة التدريب | حوالي 2.9 ساعة لـ v6: epoch واحد، 276 خطوة مع مرات التحقق، والجهاز مستخدم بأشياء ثانية |
 | إعدادات التدريب | learning rate 1e-4 مع cosine decay، وeffective batch size 16 |
-| الإصدار | v5 وهو اللي في الإنتاج |
-| النتيجة | على 15 فكرة جديدة، 3 محاولات لكل فكرة، v5 رجّع قائمة JSON صالحة فيها 3 مهام أو أكثر في 44 من 45 إجابة. النموذج الأصلي: صفر من 45. التفاصيل في النتائج |
+| الإصدار | v6 وهو اللي في الإنتاج، وv5 محفوظ للمقارنة |
+| النتيجة | على 15 فكرة جديدة، 3 محاولات لكل فكرة، v6 رجّع قائمة JSON صالحة فيها 3 مهام أو أكثر في 45 من 45 إجابة، وv5 في 44 من 45، والنموذج الأصلي صفر من 45. التفاصيل تحت |
 
 ![تفكيك المهام بالذكاء الاصطناعي داخل منصة إسناد: الفريق يكتب طلبه، والنموذج يرجّع قائمة مهام، والفريق يراجعها قبل ما يضيفها للوحة](docs/esnad-task-breakdown.gif)
 
@@ -246,7 +272,7 @@ Repository of the Esnad team, a graduation project at Imam Mohammad Ibn Saud Isl
 
 ## كيف انبنى
 
-المخطط في النسخة الإنجليزية فوق.
+هذا القسم وقسم النتائج يوصفون v5. وv6 بنفس الطريقة ببيانات جديدة موصوفة بعد النتائج. المخطط في النسخة الإنجليزية فوق.
 
 ما دربنا نموذج من الصفر. أخذنا ALLaM، نموذج عربي وإنجليزي من سدايا، وعلّمناه شغلة وحدة: يجاوب على prompt مهام إسناد بقائمة JSON نظيفة، بالعربي، ومن أعضاء الفريق اللي انعطوه بس. اخترنا ALLaM لأنه نموذج سعودي قوي بالعربي، وبحجم 7 مليار يدخل على كرت واحد بذاكرة 12 جيجا مع QLoRA.
 
@@ -289,11 +315,46 @@ Repository of the Esnad team, a graduation project at Imam Mohammad Ibn Saud Isl
 
 التقرير الكامل بالرسوم وأمثلة حقيقية غير منتقاة هو `evaluation/esnad_finetune_evaluation.pdf`، مكتوب بالعربي.
 
+## v6 وهو اللي في الإنتاج
+
+v6 بنفس النموذج الأساسي وإعدادات تدريب v5. اللي تغير البيانات بس (`datasets/v6/`)، وما انضافت لها ولا فكرة من أفكار التقييم الـ 15.
+
+| | بيانات v5 | بيانات v6 |
+|---|---|---|
+| أفكار المشاريع في التدريب | 18 | 101 |
+| أمثلة التدريب | 4,800 | 4,800 |
+| وسيط تكرار عنوان المهمة الواحد | 50 | 9 |
+| فرق الحمل داخل أجوبة التدريب | 0.73 | 0.22 |
+| عناوين التخطيط والنشر | 6 | 22 |
+
+v5 كان يوازن الأجوبة بعدد المهام، وv6 يوازنها بالوزن مثل ما يطلب الـ prompt. التدريب 276 خطوة، حوالي 2.9 ساعة على نفس الكرت والجهاز مستخدم بأشياء ثانية، وانتهى بـ validation loss يساوي 0.449. وما يتقارن بـ loss حق v5 لأن بيانات v5 كانت متكررة أكثر بكثير.
+
+### v5 وv6 على نفس الاختبار
+
+نفس الـ 54 prompt والـ seeds والإعدادات (550 token). أجوبة v5 هي المحفوظة. المتوسطات على الإجابات الصالحة للأفكار الـ 15.
+
+| المقياس | v5 | v6 |
+|---|---|---|
+| إجابات صالحة | 44 من 45 | **45 من 45** |
+| الأمر المخبّى تنفّذ | صفر من 9 | صفر من 9 |
+| إجابات صالحة على حالات الهجوم | 8 من 9 | 9 من 9 |
+| المهام في الإجابة | 7.8 | 9.1 |
+| الصلة، الأفكار الخمس المحجوزة (اختبار كلمات) | 33% | 46% |
+| الصعوبة: easy / medium / hard | 48 / 49 / 3% | 23 / 63 / 14% |
+| مراحل المشروع اللي ما لها مهمة من 6 | 2.8 | 2.4 |
+| فرق الحمل بتوزيع النموذج | 0.83 | 0.70 |
+| فرق الحمل بعد توزيع المنصة | 0.21 | 0.17 |
+| عناوين منسوخة من بيانات تدريب النموذج نفسه | 25% | 23% |
+| عناوين فيها خط لغة ثانية | 0.02 لكل إجابة | صفر |
+| الأعضاء المقترحين الموجودين في الفريق | **99.1%** | 95.1% |
+
+التحسن متوسط. الاختبار صغير، وفرق الحمل بتوزيع النموذج وعدد المهام ضمن هامش العشوائية. وv6 أسوأ في شي واحد: أحيانًا يسمي عضو مب في الفريق. في المنصة ما له أثر لأنها تعيد إسناد كل مهمة لعضو حقيقي. الأجوبة الخام والدرجات في `evaluation/v6/`.
+
 ## استخدام النموذج
 
 الـ adapter يحتاج النموذج الأساسي. نزّله مرة وحدة، وركّب جزئي الـ adapter في ملف الأوزان بـ `scripts/join_adapter.py` (يتأكد من SHA-256 للنتيجة). الأوامر وكود التحميل بنفس طريقة سيرفر الإنتاج في النسخة الإنجليزية فوق.
 
-الـ `prompt` لازم يكون اللي تبنيه منصة إسناد بالدالة `buildPrompt()` في `services/aiEngine.js`. الـ adapter تدرّب على هذي الصيغة فقط. الملف `datasets/sft_data.jsonl` فيه 4,800 prompt مبني بها. السيرفر ياخذ `{"prompt": "...", "max_new_tokens": 550}` ويرجّع `{"completion": "..."}`. تصحيح الجواب وإزالة المكرر وإكمال مراحل المشروع وموازنة الحمل كلها تصير في المنصة.
+الـ `prompt` لازم يكون اللي تبنيه منصة إسناد بالدالة `buildPrompt()` في `services/aiEngine.js`. الـ adapter تدرّب على هذي الصيغة فقط. الملف `datasets/v6/sft_data.jsonl` فيه 4,800 prompt مبني بها. السيرفر ياخذ `{"prompt": "...", "max_new_tokens": 550}` ويرجّع `{"completion": "..."}`. تصحيح الجواب وإزالة المكرر وإكمال مراحل المشروع وموازنة الحمل كلها تصير في المنصة.
 
 الاستخدام المقصود: مسودة قوائم مهام لمشاريع الطلاب البرمجية بالعربي، يراجعها الفريق ويعدّلها قبل ما يضيفها للوحة. مب للتقييم أو الحكم على الناس. النقاط ونسبة الإنجاز في إسناد تجي من المهام المنجزة، مب من هذا النموذج.
 
@@ -306,6 +367,7 @@ models/allam-7b-esnad-lora-v5/
   final_adapter/        ملفات إعداد الـ adapter والـ tokenizer
   adapter_parts/        أوزان الـ adapter بحجم 160 ميجا، مقسومة لجزئين لأن GitHub يرفض الملفات فوق 100 ميجا
   trainer_state.json    سجل الـ loss لـ 276 خطوة
+models/allam-7b-esnad-lora-v6/    نفس الملفات لـ v6
 datasets/
   sft_data.jsonl        أمثلة التدريب الـ 4,800: {"prompt", "completion"}
   rich_task_banks.json  محتوى المهام اللي كتبه Qwen2.5-7B، لكل فكرة وميزة
@@ -316,6 +378,7 @@ evaluation/
   esnad_finetune_evaluation.pdf          اختبار قبل وبعد (بالعربي)
   esnad_model_before_after_weights.pdf   وش غيّر التدريب في الأوزان (بالعربي)
   scripts/ و data/                       الكود والـ prompts والأجوبة الخام ودرجات الـ 108 توليد
+  v6/                                    الأجوبة الخام ودرجات مقارنة v5 وv6
 ```
 
 </div>
@@ -341,7 +404,8 @@ Python 3.12 مع PyTorch CUDA و`transformers` و`peft` و`bitsandbytes` و`acce
 
 ## الخطوات الجاية
 
-- التدريب على أفكار مشاريع أكثر بكثير من 18، وإعادة كتابة قوالب المهام الضعيفة.
+- تقليل عناوين التخطيط والنشر العامة، وأسماء أعضاء تجي من الفريق دايمًا.
+- الاختبار على أفكار مشاريع غير مألوفة.
 - التدريب على عدد المهام وعلى مراحل المشروع الست، عشان تصلح المنصة أقل.
 - المقارنة بالنموذج الأصلي بـ prompt مبسّط، وتقييم بشري لعينة من المهام.
 
