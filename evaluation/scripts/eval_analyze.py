@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 SP = Path(sys.argv[1])
-REPO = Path(r"C:\Users\kimat\esnad-ai-training")
+REPO = Path(r"C:\Users\<name>\esnad-ai-training")
 rng = np.random.default_rng(0)
 
 scored = pd.DataFrame(json.loads((SP / "scored.json").read_text(encoding="utf-8")))

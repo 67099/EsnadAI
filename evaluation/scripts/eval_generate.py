@@ -16,7 +16,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-REPO = Path(r"C:\Users\kimat\esnad-ai-training")
+REPO = Path(r"C:\Users\<name>\esnad-ai-training")
 SP = Path(sys.argv[1])
 N_SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 # optional third argument "a:b" runs only prompts a..b-1 (used to split the test in halves)

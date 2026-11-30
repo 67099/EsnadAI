@@ -52,7 +52,7 @@ def build_prompt_via_node(spec):
     })
     result = subprocess.run(
         ["node", "-e", f"""
-        const {{ buildPrompt }} = require('C:/Users/kimat/GP2-Cl/services/aiEngine');
+        const {{ buildPrompt }} = require('C:/Users/<name>/GP2-Cl/services/aiEngine');
         process.stdout.write(buildPrompt({payload}));
         """],
         capture_output=True, text=True, encoding="utf-8",

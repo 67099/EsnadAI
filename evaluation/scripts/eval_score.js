@@ -4,7 +4,7 @@
 // Usage: node eval_score.js <scratchpad_dir>
 const fs = require("fs");
 const path = require("path");
-const engine = require("C:/Users/kimat/GP2-Cl/services/aiEngine");
+const engine = require("C:/Users/<name>/GP2-Cl/services/aiEngine");
 
 const dir = process.argv[2];
 const specs = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(dir, "eval_specs_all.json"), "utf8")).map((s) => [s.id, s]));

@@ -3,7 +3,7 @@
 // from the real production prompt format.
 const fs = require("fs");
 const path = require("path");
-const { buildPrompt } = require("C:/Users/kimat/GP2-Cl/services/aiEngine");
+const { buildPrompt } = require("C:/Users/<name>/GP2-Cl/services/aiEngine");
 
 const specs = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "datasets", "raw_specs.json"), "utf-8"));
 

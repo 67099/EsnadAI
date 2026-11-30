@@ -20,7 +20,7 @@ import pandas as pd
 import torch
 from safetensors import safe_open
 
-REPO = Path(r"C:\Users\kimat\esnad-ai-training")
+REPO = Path(r"C:\Users\<name>\esnad-ai-training")
 BASE = REPO / "models" / "allam-7b-instruct"
 ADAPTER_DIR = REPO / "models" / "allam-7b-esnad-lora-v5" / "final_adapter"
 CKPT_DIR = REPO / "models" / "allam-7b-esnad-lora-v5" / "checkpoint-276"
